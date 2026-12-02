@@ -1,0 +1,58 @@
+---
+name: bot-metagame-support
+description: Check current mainline Pokemon generation, official VGC game and regulation, and mainline Smogon OU against this bot's format choices and local data. Use when asked whether the bot supports the current metagame or VGC format.
+---
+
+# Current metagame support
+
+Research current information on each invocation, then compare it with this checkout. This is a read-only assessment: do not update data or code, register commands, deploy, or inspect environment files or secrets.
+
+## 1. Establish current formats
+
+- Use an evidence-first source ladder: start with official game and Play! Pokemon rules, then the relevant dated official regulation and event notices, and finally Showdown for the format mapping. Check secondary sources only to locate missing evidence or investigate a conflict; cite the underlying direct sources where possible.
+- Plan roughly 8–15 external requests as a flexible guide, not a cap or a target. Use small batches so results determine the next requests; exceed the guide when needed to resolve a specific material uncertainty, check a plausible exception, or verify a date. Do not sacrifice required evidence to meet a budget.
+- Stop researching a question once its required facts are established and no material contradiction or plausible exception remains. Avoid repeating blocked requests or equivalent searches that produced irrelevant results; after one unsuccessful search-engine attempt, prefer direct sources or another targeted method. If evidence remains insufficient after reasonable alternatives, report the affected verdict as Unknown instead of continuing speculative searches. Do not claim that no upcoming change exists if it could not be verified.
+- Record the current date and the timezone used to evaluate effective dates.
+- Find official Pokemon game announcements or other authoritative evidence for the latest released mainline generation. Official platform-store listings can help confirm a game's release date (for example, Nintendo's [Pokémon Legends: Z-A listing](https://www.nintendo.com/us/store/products/pokemon-legends-z-a-switch/)); use Pokemon and Smogon/Showdown sources to verify its mainline-generation identity and format. Cross-check the corresponding numbered generation and its mainline OU format against [Pokemon Showdown's format list](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/config/formats.ts) and relevant Smogon sources. A future announced game is not a released generation.
+- Find official Play! Pokemon VGC rules and event notices, starting with the [video game rules page](https://www.pokemon.com/us/play-pokemon/about/video-game-rules). Establish the game, season/year, regulation, and its effective period for the check date. Check for superseding notices and regional or event-specific exceptions. Distinguish an upcoming regulation from the one currently in effect; do not infer dates from the ordering or name of a format.
+- Near-term change rule: if a credible dated source establishes that a new mainline generation is scheduled for release, or a VGC regulation is scheduled to take effect, within 30 days of the checked instant, stop researching that change once its identity and effective date are established. Continue independent checks needed for the current verdicts, but do not search just to exhaustively reconfirm the change. Convert source dates to the check timezone as needed. Compare the announced exact target with the local catalog, slash choices, and core snapshots as usual; if its required support is missing or unverified, report overall upcoming coverage as ⚠️ **Partial**, even if the currently active generation/format is fully supported. State the active generation/format's verdict separately, and briefly flag any event-specific applicability that remains unverified.
+- If the next mainline generation release or VGC regulation change is more than 30 days away, it does not lower the current-generation/current-format verdict: a fully supported current generation and format remain ✅ **Supported**. Mention the future change only when its date is supported by a reliable source.
+- Use [Play! Pokemon news](https://play.pokemon.com/en-us/news/) and [resources and documents](https://play.pokemon.com/en-us/resources/documents/) when needed to find current or superseding rules. Use the [Championship Series event calendar](https://championships.pokemon.com/en-us/events/) to identify a relevant event, then follow its organizer link if needed for event-specific game or rules details (for example, the [Trainer Championships Las Vegas page](https://www.trainerchampionships.com/event/las-vegas-2027/)). Investigate further events when evidence suggests an exception; distinguish organizer evidence from Play! Pokemon rules.
+- For Champions, first consult the [official news index JSON](https://champions-news.pokemon-home.com/en/json/list.json) and fetch the relevant dated regulation, ranked, or competition notices it links to. Check that notices were published by the checked instant and do not assume the index is exhaustive. Use the [news page](https://champions-news.pokemon-home.com/en/list) or targeted search if the index is unavailable or insufficient. [Victory Road's regulations](https://victoryroad.pro/champions-regulations/) can help find dates and event exceptions, but verify claims against official notices and label unverified claims as secondary.
+- Treat in-game Ranked Battles dates and tournament rules as separate evidence: an official ranked notice alone does not establish the regulation at every VGC event. Identify event-specific exceptions and distinguish the Championship Series season from the year in a Showdown format name. Check dates and times in the source timezone, converting the check instant when needed.
+- An upcoming event using a regulation that is already in effect is not itself an upcoming regulation change. Report its event-specific coverage separately; apply the near-term change rule only to a dated new generation release or regulation effective date.
+- Cross-check the VGC game, generation/mod and regulation against Showdown's format list. A Showdown listing, ladder status, Smogon usage snapshot, or local default is not proof of the official effective period. Champions is a game/mod, not automatically a new numbered generation; keep it distinct from the mainline game. Assess mainline-generation OU, not Champions OU.
+- Cite direct evidence URLs, not search snippets alone. If official VGC sources cannot be accessed or do not establish an unambiguous active format, mark the official game and/or regulation **Unknown**, explain why, and label any Showdown or other secondary information as unverified. Do not select a regulation from the newest announcement or a local fallback. If sources disagree, report the conflict. Continue independent checks when possible.
+
+## 2. Compare with the bot
+
+Inspect the current code rather than assuming these conventions have not changed:
+
+1. In `src/smogon/formatCatalog.ts`, check `Generations`, `StandardMetaValues`, `VgcSeasons`, the enabled filter, and `isSupportedFormat`. Match the verified game, generation, season/year and exact regulation to one concrete enabled entry, including `isChampions` where applicable. Use the actual `gen` and `meta` from that entry; never invent an identifier or equate similar regulations. For mainline OU, match the verified generation with `ou` and verify the source is mainline OU.
+2. In `src/commands/command.ts` and `src/smogon/formatHelper.ts`, verify the generation and concrete meta are selectable through the relevant slash options and resolve to the exact tuple. Do not treat aliases, `vgc`, or fallback behavior as evidence that an unrecognized format is supported. A generation in the catalog alone does not establish format or data support.
+3. Inspect `src/smogon/smogonStats.ts` for the expected data paths and loader shapes. Currently the required core snapshots are `usage`, `leads`, and `moveset` at `data/smogon-stats/<generation>/<meta>/<type>-<generation><meta>.json`. Run `node .agents\skills\bot-metagame-support\validate-data.cjs gen9 ou` with the exact catalog generation and meta, replacing these example arguments for each verified target with a concrete catalog entry. Do not validate speculative formats; if a verified target has no catalog entry, report the missing entry and relevant local support without inventing an identifier. The validator checks the files and all rows and collections for basic loader-compatible shapes; report missing, empty, or invalid categories. This is a basic data check, not a guarantee of every command's correctness.
+4. Report VGC teams separately when the exact format is known. The validator uses the checkout's actual filename resolver and reports the last matching file in loader order and usable entries. Inspect `src/vgc/vgcTeams.ts` if its behavior or the validator's assumptions have changed; never infer a match from a similar filename. Missing teams do not by themselves make core stats unsupported. Do not claim that curated sets, every command, deployment, Discord registration, or snapshot freshness are verified by the core check. The validator needs the existing TypeScript dependency and does not build, read environment files, or modify data.
+5. If a trustworthy snapshot period is explicitly available, report it; otherwise say freshness is unknown. Do not infer the period from file modification times or treat a present snapshot as current.
+
+## 3. Verdict and response
+
+For each verified exact VGC or mainline OU format, classify this checkout:
+
+- ✅ **Supported**: exact generation/meta is enabled and selectable, and all three core snapshots pass the basic checks.
+- ⚠️ **Partial**: some support exists, but an enabled catalog entry, selectable choice, or usable core snapshot is missing. Specify the missing layers.
+- ❌ **Not supported**: no local implementation exists for the exact verified format.
+- ⚠️ **Unknown**: the external identity or evidence needed for a verdict cannot be established. Do not turn uncertainty into a yes/no claim.
+
+Apply the near-term change rule above to overall upcoming-generation or VGC coverage: an announced change within 30 days makes upcoming coverage **Partial** when its exact local support is not fully verified, even if the current generation/format is Supported. A change more than 30 days away does not change the current verdict. Keep **Partial** and **Unknown** distinct; do not use an unverified tournament regulation as if it were confirmed. Use these icons alongside the written verdicts, report current generation support separately from current format support, and state any upcoming Partial status explicitly. Keep the answer direct:
+
+```text
+Checked: <date and timezone>
+Generation: <mainline generation> — <icon and supported / not supported / unknown>
+VGC: <game, season and regulation, or unknown> — <icon and verdict>; <missing pieces or uncertainty>
+Mainline OU: <generation and format> — <icon and verdict>; <missing pieces or uncertainty>
+Upcoming: <announced generation/regulation and effective date, none verified within 30 days, or unknown> — <icon and upcoming-coverage verdict; missing layers or uncertainty>
+Data: <snapshot period or freshness unknown>; VGC teams <available / unavailable / unknown>
+Sources: <direct URLs>
+```
+
+Report independently verified game, ranked regulation, and event-specific facts even if the tournament verdict remains Unknown; identify inaccessible sources and label secondary claims. Keep caveats brief, mention any upcoming change only if supported by dated evidence, and state that results describe this checkout, not a deployed bot.
